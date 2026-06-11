@@ -1,5 +1,5 @@
 require 'fluent/parser'
-require 'yajl'
+require 'json'
 
 module Fluent
   module Plugin
@@ -18,21 +18,21 @@ module Fluent
       end
 
       def parse(text)
-        record = Yajl.load(text)
+        record = JSON.parse(text)
 
         values = Hash.new
 
         record.each do |k, v|
           if v.is_a?(String) && /^\s*(\{|\[)/ =~ v
             begin
-              deserialized = Yajl.load(v)
+              deserialized = JSON.parse(v)
               if deserialized.is_a?(Hash)
                 values.merge!(deserialized)
                 record.delete k
               elsif deserialized.is_a?(Array)
                 values[k] = deserialized
               end
-            rescue Yajl::ParseError
+            rescue JSON::ParserError
               # continue if failed to parse record
             end
           end
@@ -42,7 +42,7 @@ module Fluent
         time, record = convert_values(parse_time(record), record)
 
         yield time, record
-      rescue Yajl::ParseError
+      rescue JSON::ParserError
         yield nil, nil
       end
     end
