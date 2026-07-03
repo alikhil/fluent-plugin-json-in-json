@@ -18,14 +18,14 @@ module Fluent
       end
 
       def parse(text)
-        record = JSON.parse(text)
+        record = JSON.parse(text, allow_duplicate_key: true)
 
         values = Hash.new
 
         record.each do |k, v|
           if v.is_a?(String) && /^\s*(\{|\[)/ =~ v
             begin
-              deserialized = JSON.parse(v)
+              deserialized = JSON.parse(v, allow_duplicate_key: true)
               if deserialized.is_a?(Hash)
                 values.merge!(deserialized)
                 record.delete k
