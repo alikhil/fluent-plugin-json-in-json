@@ -18,12 +18,17 @@ module Fluent
       end
 
       def parse(text)
-        record = JSON.parse(text, allow_duplicate_key: true)
+        # Tail inputs can be binary strings. Validate before matching UTF-8 fields.
+        text = text.dup.force_encoding(Encoding::UTF_8) if text.encoding == Encoding::BINARY
+        return yield(nil, nil) unless text.valid_encoding?
 
-        values = Hash.new
+        record = JSON.parse(text, allow_duplicate_key: true)
+        return yield(nil, nil) unless record.is_a?(Hash)
+
+        values = {}
 
         record.each do |k, v|
-          if v.is_a?(String) && /^\s*(\{|\[)/ =~ v
+          if v.is_a?(String) && /\A\s*[\{\[]/.match?(v)
             begin
               deserialized = JSON.parse(v, allow_duplicate_key: true)
               if deserialized.is_a?(Hash)

@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ruby: '3.3'
+          - ruby: '3.4'
+          - ruby: '4.0'
+          - ruby: '3.3'
+            fluentd: '~> 1.16.0'
+            json: '~> 2.21.0'
+    env:
+      FLUENTD_VERSION: ${{ matrix.fluentd }}
+      JSON_VERSION: ${{ matrix.json }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+          cache-version: ${{ matrix.fluentd && 'legacy' || 'current' }}
+      - run: bundle exec rake test
+      - run: gem build fluent-plugin-json-in-json.gemspec
+      - run: bash test/smoke.sh fluent-plugin-json-in-json-2-*.gem
