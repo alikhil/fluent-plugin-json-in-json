@@ -1,7 +1,7 @@
 require_relative 'helper'
 require 'fluent/test/driver/parser'
 require 'fluent/plugin/parser_json_in_json'
-require 'yajl'
+require 'json'
 
 class JsonInJsonParserTest < ::Test::Unit::TestCase
   def setup
@@ -30,7 +30,7 @@ class JsonInJsonParserTest < ::Test::Unit::TestCase
                      'log_json' => '{"field1":'
                    }, record)
     }
-    @parser.instance.parse('{"time":1362020400,"host":"192.168.0.1","size":777,"method":"PUT","log_json":"[\\"val1\\",\\"val2\\"]"') { |time, record|
+    @parser.instance.parse('{"time":1362020400,"host":"192.168.0.1","size":777,"method":"PUT","log_json":"[\\"val1\\",\\"val2\\"]"}') { |time, record|
       assert_equal(event_time('2013-02-28 12:00:00 +0900').to_f, time.to_f)
       assert_equal({
                      'host'   => '192.168.0.1',
@@ -53,7 +53,7 @@ class JsonInJsonParserTest < ::Test::Unit::TestCase
     }
   end
 
-  def test_yajl_load()
+  def test_json_parse()
     @parser.configure({})
     @parser.instance.parse('{ "log": " [ msg ] messoge  [ k ]", "stream": "stdout"}') { |time, record|
       assert_equal({
@@ -61,7 +61,7 @@ class JsonInJsonParserTest < ::Test::Unit::TestCase
         'stream'=>'stdout',
       }, record)
     }
-    # Yajl.load('["kek":1}')
+    # JSON.parse('["kek":1}')
   end
 
 end
